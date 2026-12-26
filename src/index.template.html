@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2048 ∞ · 5×5 极速自动对局与慢放复盘</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app" class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span>5</span><i>×</i><span>5</span></div>
+      <div class="brand-text">
+        <h1>2048 <em>∞</em></h1>
+        <p>极速自动对局 · 慢放思考复盘 · 无胜利上限</p>
+      </div>
+    </div>
+
+    <div class="stats" aria-live="polite">
+      <div class="stat">
+        <span class="stat-label">分数</span>
+        <b id="stat-score">0</b>
+      </div>
+      <div class="stat stat-max">
+        <span class="stat-label">最大方块</span>
+        <b id="stat-max">—</b>
+        <small id="stat-max-sub"></small>
+      </div>
+      <div class="stat">
+        <span class="stat-label">步数</span>
+        <b id="stat-moves">0</b>
+      </div>
+      <div class="stat">
+        <span class="stat-label">速度</span>
+        <b id="stat-speed">0</b>
+        <small id="stat-speed-unit">步/秒</small>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-primary" class="btn primary" type="button">开始极速</button>
+      <button id="btn-new" class="btn ghost" type="button">新对局</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="board-column">
+      <div class="board-shell">
+        <div class="board-frame">
+          <div id="board" class="board" aria-label="5×5 2048 棋盘">
+            <div id="board-bg" class="board-bg" aria-hidden="true"></div>
+            <div id="tile-layer" class="tile-layer" aria-hidden="true"></div>
+            <div id="board-overlay" class="board-overlay"></div>
+          </div>
+        </div>
+        <div class="board-caption">
+          <div id="live-status" class="live-status"><span class="status-dot"></span><span id="live-status-text">准备开始</span></div>
+          <div id="seed-label" class="seed-label">种子 —</div>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <div id="preset-group" class="segmented" role="group" aria-label="AI 强度">
+          <button type="button" data-preset="lightning" class="active" title="固定 2 层 · 最快（Go 后端约 5k–8k 步/秒）">闪电</button>
+          <button type="button" data-preset="balanced" title="空格 ≤ 8 时自动加到 3 层 · 冲 65536（约 1k–1.5k 步/秒）">均衡</button>
+          <button type="button" data-preset="deep" title="3 层概率采样 · 较慢但更稳">深度</button>
+          <button type="button" data-preset="learned" disabled title="本机自博弈学习的 n-tuple 模型（需要 Go 后端和 model.bin）">学习</button>
+        </div>
+        <label class="seed-input">种子
+          <input id="seed-input" type="text" inputmode="numeric" placeholder="随机" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="btn-manual" class="btn ghost small" type="button">手动试玩</button>
+      </div>
+    </section>
+
+    <aside class="insight-panel" aria-label="AI 思考过程">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">PROGRAM THINKING</span>
+          <h2 id="think-title">等待对局</h2>
+        </div>
+        <div class="think-badges">
+          <span id="badge-depth">深度 —</span>
+          <span id="badge-nodes">节点 —</span>
+          <span id="badge-time">用时 —</span>
+        </div>
+      </div>
+
+      <div id="think-summary" class="summary">点击“开始极速”，AI 会以每秒数百步的速度下完整局；结束后自动进入慢放复盘，这里会展示每一步的候选评分、静态评估、新块预判和搜索树。</div>
+
+      <div class="panel-scroll">
+        <section class="block">
+          <div class="block-title"><span>候选方向</span><small id="think-value"></small></div>
+          <div id="candidates" class="candidates"></div>
+        </section>
+
+        <section class="block">
+          <div class="block-title"><span>局面评估</span><small>静态评分分项</small></div>
+          <div id="eval-bars" class="eval-bars"></div>
+        </section>
+
+        <section id="viz-block" class="block block-viz">
+          <div class="block-title">
+            <div class="viz-tabs" role="tablist">
+              <button type="button" id="tab-heat" class="viz-tab active">新块预判</button>
+              <button type="button" id="tab-tree" class="viz-tab">搜索树</button>
+            </div>
+            <small id="spawn-note">慢放时展开</small>
+          </div>
+          <div id="spawn-heat" class="spawn-heat"></div>
+          <div id="tree" class="tree"></div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="timeline-bar" class="timeline-bar">
+    <div class="tl-controls">
+      <button id="btn-replay-play" class="icon-btn" type="button" disabled title="播放 / 暂停慢放">▶</button>
+      <button id="btn-step-prev" class="icon-btn" type="button" disabled title="上一步">⏮</button>
+      <button id="btn-step-next" class="icon-btn" type="button" disabled title="下一步">⏭</button>
+    </div>
+
+    <div class="tl-main">
+      <div class="tl-track-wrap">
+        <input id="timeline" type="range" min="0" max="0" value="0" step="1" disabled aria-label="回放时间轴">
+        <div id="timeline-markers" class="timeline-markers" aria-hidden="true"></div>
+      </div>
+      <div class="tl-meta">
+        <span id="tl-step">第 0 / 0 步</span>
+        <div class="tl-mode">
+          <button id="btn-highlight" class="chip active" type="button" disabled>精彩片段</button>
+          <button id="btn-full" class="chip" type="button" disabled>完整对局</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tl-speed">
+      <span class="tl-speed-label">慢放</span>
+      <div id="speed-group" class="speed-group" role="group" aria-label="回放速度">
+        <button type="button" data-speed="0.1">0.1×</button>
+        <button type="button" data-speed="0.25">0.25×</button>
+        <button type="button" data-speed="0.5" class="active">0.5×</button>
+        <button type="button" data-speed="1">1×</button>
+        <button type="button" data-speed="2">2×</button>
+        <button type="button" data-speed="4">4×</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script id="worker-b64" type="application/octet-stream">__WORKER_B64__</script>
+<script>
+/*__MAIN_JS__*/
+</script>
+</body>
+</html>
