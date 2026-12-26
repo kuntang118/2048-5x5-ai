@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2048 5×5 AI · 无上限 2048 自动对局与 AI 思考可视化</title>
+  <meta name="description" content="5×5 无上限 2048 AI：Go 多核 Expectimax 后端 + 自博弈 n-tuple TD 学习模型，支持极速自动对局、慢放复盘、AI 思考可视化。最高实测 131,072 方块。">
+  <meta name="keywords" content="2048 AI, 5x5 2048, 5x5 2048 solver, 2048 自动对局, 2048 求解器, 无限 2048, 无上限 2048, Expectimax, n-tuple TD, 自博弈, 强化学习, Go 后端, AI 思考可视化, 慢放复盘">
+  <meta property="og:title" content="2048 5×5 AI · 无上限 2048 自动对局">
+  <meta property="og:description" content="Go 多核 Expectimax + 自博弈 n-tuple TD 模型；4/4 种子至少 65,536，种子 1 达到 131,072。">
+  <meta property="og:image" content="https://kuntang118.github.io/2048-5x5-ai/preview.png">
+  <style>
+    :root { color-scheme: dark; --bg:#08111f; --card:#101e33; --text:#e6f1ff; --muted:#8fa8c4; --accent:#5eead4; --accent2:#38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: radial-gradient(circle at 20% 0%, #12304a 0, var(--bg) 46%); color: var(--text); }
+    main { max-width: 1020px; margin: 0 auto; padding: 48px 20px 64px; }
+    .eyebrow { color: var(--accent); letter-spacing: .14em; font-size: 12px; font-weight: 700; }
+    h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.15; margin: 10px 0 14px; }
+    h1 span { color: var(--accent); }
+    p.lead { font-size: 18px; line-height: 1.75; color: #c7d9ee; max-width: 820px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 34px; }
+    .btn { display: inline-block; padding: 12px 18px; border-radius: 10px; text-decoration: none; font-weight: 700; color: #04131c; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+    .btn.ghost { background: transparent; color: var(--text); border: 1px solid #36506f; }
+    .shot { width: 100%; border-radius: 14px; border: 1px solid #213853; box-shadow: 0 24px 60px rgba(0,0,0,.45); display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 30px; }
+    .card { background: rgba(16,30,51,.8); border: 1px solid #223a57; border-radius: 12px; padding: 18px; }
+    .card b { display: block; font-size: 22px; color: var(--accent); margin-bottom: 6px; }
+    .card small { color: var(--muted); line-height: 1.65; display: block; }
+    h2 { margin-top: 42px; font-size: 24px; }
+    ul { line-height: 1.9; color: #c7d9ee; }
+    code { background: #0d1b2e; border: 1px solid #223a57; border-radius: 6px; padding: 2px 6px; }
+    footer { margin-top: 44px; color: var(--muted); font-size: 13px; border-top: 1px solid #1d324b; padding-top: 18px; }
+    a { color: var(--accent2); }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">5×5 UNLIMITED 2048 AI · GO + EXPECTIMAX + N-TUPLE TD</div>
+  <h1>2048 <span>5×5</span> AI<br>无上限自动对局与思考可视化</h1>
+  <p class="lead">一个 5×5、无胜利上限、无瓦片数值硬上限的 2048 AI 自动对局程序：Go 多核 Expectimax 后端 + 自博弈 n-tuple TD 学习模型 + 浏览器慢放复盘，能看到每一步的候选评分、评估分项、新块预判和搜索树。</p>
+  <div class="actions">
+    <a class="btn" href="https://github.com/kuntang118/2048-5x5-ai/releases/tag/v1.0.0">下载 Release（server.exe + model.bin）</a>
+    <a class="btn ghost" href="https://github.com/kuntang118/2048-5x5-ai">GitHub 源码仓库</a>
+    <a class="btn ghost" href="https://github.com/kuntang118/2048-5x5-ai/blob/main/2048-5x5.html">单文件浏览器版</a>
+  </div>
+  <img class="shot" src="preview.png" alt="2048 5×5 AI 界面预览：慢放复盘、候选评分、静态评估、新块预判热力图">
+  <div class="grid">
+    <div class="card"><b>131,072</b><small>学习档种子 1 最高方块（2^17）；4/4 种子至少 65,536，分数 160 万–288 万。</small></div>
+    <div class="card"><b>5×5 无上限</b><small>取消胜利停止与数值硬上限，BigInt 分数、指数编码瓦片，无 4-bit/16-bit 截断。</small></div>
+    <div class="card"><b>n-tuple TD</b><small>26 个图案、约 2060 万权重、79MB；从零自博弈学习 5×5 局面价值，纯 CPU 运行。</small></div>
+    <div class="card"><b>12 workers</b><small>Go 多核 Expectimax，根概率并行、独立置换表；学习档约 800–1,100 步/秒。</small></div>
+    <div class="card"><b>可解释 AI</b><small>真实 trace 驱动：候选方向评分、行/列/块模式分项、落点热力图、搜索树摘录。</small></div>
+    <div class="card"><b>离线可用</b><small>本机 127.0.0.1 后端；另有单文件 2048-5x5.html，无后端也能跑。</small></div>
+  </div>
+
+  <h2>怎么运行</h2>
+  <ul>
+    <li>从 <a href="https://github.com/kuntang118/2048-5x5-ai/releases/latest">Releases</a> 下载 <code>server.exe</code> 和 <code>model.bin</code>，放进仓库的 <code>backend/</code> 目录。</li>
+    <li>双击 <code>start_backend.bat</code>，浏览器打开 <code>http://127.0.0.1:8765/</code>。</li>
+    <li>或者直接打开 <code>2048-5x5.html</code> 使用浏览器回退模式。</li>
+  </ul>
+
+  <h2>English</h2>
+  <p class="lead">An unlimited 5×5 2048 AI solver: Go multi-core Expectimax backend, self-play n-tuple TD value model, SSE live play, binary trace replay, and explainable AI thinking visualization. All four fixed seeds reach at least 65,536; seed 1 reaches 131,072 with 2,877,504 points.</p>
+
+  <footer>MIT License · <a href="https://github.com/kuntang118/2048-5x5-ai">github.com/kuntang118/2048-5x5-ai</a> · 关键词：2048 AI / 5x5 2048 solver / 2048 自动对局 / 无限 2048 / Expectimax / n-tuple TD / 自博弈强化学习 / AI 复盘可视化</footer>
+</main>
+</body>
+</html>

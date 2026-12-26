@@ -1,8 +1,28 @@
-# 2048 ∞ · 5×5 极速自动对局与慢放复盘
+# 2048 5×5 AI · 无上限 2048 自动对局与慢放复盘（Go + Expectimax + n-tuple TD 自博弈）
 
-一个 **5×5、无胜利上限、无瓦片数值硬上限** 的 2048 自动对局程序：Go 本机后端负责多核 Expectimax 搜索与自博弈学习，浏览器前端负责展示、慢放复盘和 AI 思考可视化。
+[![Release](https://img.shields.io/github/v/release/kuntang118/2048-5x5-ai)](https://github.com/kuntang118/2048-5x5-ai/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)](backend/go.mod)
+[![Single-file HTML](https://img.shields.io/badge/single--file-HTML-orange)](2048-5x5.html)
 
-**开源仓库：** <https://github.com/kuntang118/2048-5x5-ai>
+一个 **5×5、无胜利上限、无瓦片数值硬上限** 的 2048 AI 自动对局程序：Go 多核 Expectimax 后端 + 自博弈 n-tuple TD 学习模型 + 浏览器慢放复盘与 AI 思考可视化。
+
+> **5×5 2048 AI / 2048 自动对局 / 2048 求解器 / 无限模式 2048**：不只是算出方向，还能把整局极速下完、慢放回看，并展示每一步的真实候选评分、评估分项、新块预判和搜索树。
+
+![2048 5×5 AI 界面预览](docs/preview.png)
+
+**开源仓库：** <https://github.com/kuntang118/2048-5x5-ai> · **下载即用：** [Releases v1.0.0](https://github.com/kuntang118/2048-5x5-ai/releases/tag/v1.0.0)
+
+**关键词 / Keywords：** 2048 AI、5×5 2048、5x5 2048 solver、2048 自动对局、2048 求解器、无限 2048、无上限 2048、Expectimax、n-tuple TD、自博弈、强化学习、Go 后端、AI 思考可视化、慢放复盘、single-file HTML、game AI、reinforcement learning、Monte Carlo-style game search。
+
+## 亮点速览
+
+- **5×5 棋盘 + 无上限规则**：取消 2048 胜利停止，瓦片用指数存储、分数用 `BigInt`，没有 4-bit/16-bit 截断。
+- **自博弈学习模型**：从零自我对弈训练 n-tuple TD 价值模型（26 个图案、约 2060 万权重、79 MB），纯 CPU。
+- **实测成绩**：学习档 4 个固定种子全部至少 **65,536（2^16）**，种子 1 达到 **131,072（2^17）**，单局分数 160 万–288 万。
+- **完整工程**：Go 后端（12 worker、根概率并行、每 worker 独立置换表）、SSE 实时推送、二进制 trace 回放、慢放/时间轴/搜索树/热力图。
+- **可解释 AI**：学习档能把评估拆成行模式 / 列模式 / 块模式贡献；所有可视化数据来自真实搜索 trace。
+- **离线可用**：本机 `127.0.0.1` 服务，无云端依赖；另有单文件 `2048-5x5.html` 浏览器回退模式。
 
 ## 快速开始
 
@@ -110,31 +130,32 @@ cd backend
 
 ```text
 2048-5x5/
-  src/core.js              浏览器规则引擎、RNG、BigInt 分数
-  src/ai.js                浏览器 Expectimax 与思考 trace（回退模式）；nneon 分项镜像
-  src/worker-entry.js      浏览器 Worker 模拟循环
-  src/ui.js                界面、慢放、可视化、后端/Worker 双传输、学习档面板
+  docs/preview.png          界面预览图
+  src/core.js               浏览器规则引擎、RNG、BigInt 分数
+  src/ai.js                 浏览器 Expectimax 与思考 trace（回退模式）；nneon 分项镜像
+  src/worker-entry.js       浏览器 Worker 模拟循环
+  src/ui.js                 界面、慢放、可视化、后端/Worker 双传输、学习档面板
   src/styles.css
   src/index.template.html
   src/tests.js
-  tests.html               浏览器自测页（39 项）
-  bench.html               浏览器基准页
-  build.py                 内联前端并同步到 backend/web/index.html
-  build_backend.bat        构建前端 + Go 后端 server.exe
-  start_backend.bat        启动后端并打开浏览器
-  2048-5x5.html            单文件浏览器回退版
+  tests.html                浏览器自测页（39 项）
+  bench.html                浏览器基准页
+  build.py                  内联前端并同步到 backend/web/index.html
+  build_backend.bat         构建前端 + Go 后端 server.exe
+  start_backend.bat         启动后端并打开浏览器
+  2048-5x5.html             单文件浏览器回退版
   backend/
-    main.go                CLI 入口（默认启动服务；-bench / -train）
-    engine.go              5×5 规则、Go 棋盘、RNG、BigInt 分数
-    ai.go                  Expectimax、启发式、置换表、8 worker 根概率并行、trace
-    learn.go               5×5 n-tuple 网络、自博弈 TD(0) 训练、模型存取
-    trace.go               二进制 trace 打包（v2，含 evalMode 与候选评估）
-    server.go              HTTP/SSE 服务、会话循环、嵌入前端、模型加载
-    core_test.go           Go 单元测试（规则/打包/RNG/超大瓦片/搜索 trace）
-    perf_test.go           Go 微基准
-    web/index.html         构建时嵌入的前端
-    model.bin              训练好的 n-tuple 权重（约 79 MB，从 Releases 下载或自行训练生成，不进 Git）
-    server.exe             构建产物（从 Releases 下载或运行 build_backend.bat 生成，不进 Git）
+    main.go                 CLI 入口（默认启动服务；-bench / -train）
+    engine.go               5×5 规则、Go 棋盘、RNG、BigInt 分数
+    ai.go                   Expectimax、启发式、置换表、多 worker 根概率并行、trace
+    learn.go                5×5 n-tuple 网络、自博弈 TD(0) 训练、模型存取
+    trace.go                二进制 trace 打包（v2，含 evalMode 与候选评估）
+    server.go               HTTP/SSE 服务、会话循环、嵌入前端、模型加载
+    core_test.go            Go 单元测试（规则/打包/RNG/超大瓦片/搜索 trace）
+    perf_test.go            Go 微基准
+    web/index.html          构建时嵌入的前端
+    model.bin               训练好的 n-tuple 权重（约 79 MB，从 Releases 下载或自行训练，不进 Git）
+    server.exe              构建产物（从 Releases 下载或运行 build_backend.bat 生成，不进 Git）
   README.md
   THIRD_PARTY_NOTICES.md
 ```
@@ -183,9 +204,37 @@ cd backend
 
 常用参数：`-seed`、`-fixed`、`-maxdepth`、`-adaptive -adaptivebase -adaptiveempties -adaptivedeep`、`-sampledepth`、`-samplek`、`-trace`、`-threads`、`-ttbits`、`-games`。
 
+## 常见问题（FAQ）
+
+**Q：这是什么？**
+一个 5×5 无限模式 2048 AI：Go 后端用多核 Expectimax + 自博弈 n-tuple TD 价值模型自动把整局下完，浏览器端提供慢放复盘和真实思考过程可视化。
+
+**Q：最高能到多大方块？**
+学习档实测种子 1 达到 131,072（2^17），种子 7/42/999 达到 65,536（2^16）；规则层没有数值硬上限，但当前模型的查表范围是 2^0–2^17。
+
+**Q：需要 GPU 或联网吗？**
+不需要。搜索与训练都在本机 CPU 上完成，后端只监听 `127.0.0.1`；浏览器单文件模式可离线运行。
+
+**Q：和普通 2048 AI 有什么区别？**
+除了 Expectimax，还附带自博弈学到的 5×5 价值模型、二进制 trace 回放、候选/评估/落点热力图/搜索树展示，而且支持 5×5 无胜利上限规则。
+
+**Q：能不能改成 4×4 或其他尺寸？**
+规则与搜索框架与具体模型绑定较小，但当前模型只按 5×5 训练；其他尺寸需要改棋盘常量并重新训练。
+
+## English Overview
+
+**2048 5×5 AI — an unlimited 5×5 2048 solver with a Go Expectimax backend, a self-play n-tuple TD value model, and explainable replay/thinking visualization.**
+
+- Unlimited 5×5 rules with BigInt scores and no 4-bit/16-bit tile cap.
+- Multi-core Expectimax search (up to 12 workers, root chance splitting, per-worker transposition tables).
+- Self-play n-tuple TD value network (26 patterns, ~20.6M float32 weights, 79 MB) — CPU only.
+- Results: all four fixed seeds reach at least 65,536; seed 1 reaches 131,072 with a score of 2,877,504.
+- Real search traces power slow-motion replay, candidate scores, static evaluation breakdowns, spawn heatmaps, and search-tree excerpts.
+- Offline browser fallback (`2048-5x5.html`) and Windows Go backend (`server.exe` + `model.bin` in Releases).
+
 ## 已知限制
 
-- 后端目前只提供 Windows `server.exe`；源码在 `backend/`，其他系统可用 amd64 Go 自行 `go build`。
+- 后端目前只提供 Windows `server.exe`；源码在 `backend/`，其他系统可用 Go 自行 `go build`。
 - 后端只监听 `127.0.0.1`，无登录鉴权；不要改成公网监听。
 - 当前交付的 `model.bin` 基于基 18 查表，指数 >17 会钳制为 17；若要稳定冲 262144 以上，需要 `-train-base 20` 并让训练对局进入指数 18+，或增加 6-tuple 图案重新训练。
 - 学习档每步 2 层搜索约 800–1100 步/秒，完整 131072 对局约 1–2 分钟；追求极速演示仍用闪电档。
